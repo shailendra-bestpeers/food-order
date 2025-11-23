@@ -1,30 +1,57 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db";
 import Order from "@/models/Order";
+import Restaurant from "@/models/Restaurant";
 import { verifyToken } from "@/lib/auth";
 
 export async function POST(req: Request) {
   await dbConnect();
 
-  const body = await req.json();
-  const { orderId, status } = body;
+  try {
+    const body = await req.json();
+    const { orderId, status } = body;
 
-  const allowed = ["pending", "preparing", "out_for_delivery", "delivered"];
-  if (!allowed.includes(status))
-    return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+    const allowed = [
+      "pending",
+      "preparing",
+      "out_for_delivery",
+      "delivered",
+    ];
 
-  const token = req.headers.get("cookie")?.split("token=")[1]?.split(";")[0];
-  const user = token ? verifyToken(token as string) : null;
+    if (!allowed.includes(status)) {
+      return NextResponse.json(
+        { error: "Invalid order status" },
+        { status: 400 }
+      );
+    }
 
-  if (!user || user.role !== "owner")
-    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    const token =
+      req.headers.get("cookie")?.split("token=")?.[1]?.split(";")[0];
+    const user = token ? verifyToken(token) : null;
 
-  const order = await Order.findById(orderId);
-  if (!order)
-    return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    if (!user || user.role !== "owner") {
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 403 }
+      );
+    }
 
-  order.status = status;
-  await order.save();
+    const order = await Order.findById(orderId);
+    if (!order) {
+      return NextResponse.json(
+        { error: "Order not found" },
+        { status: 404 }
+      );
+    }
 
-  return NextResponse.json({ success: true, order });
+    order.status = status;
+    await order.save();
+
+    return NextResponse.json({ success: true, order });
+  } catch (err) {
+    return NextResponse.json(
+      { error: "Failed to update order" },
+      { status: 500 }
+    );
+  }
 }

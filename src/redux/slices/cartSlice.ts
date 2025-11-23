@@ -1,12 +1,19 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-""
+
+export interface CartAddon {
+  addonId?: string;   // optional – sometimes addons don't have IDs
+  name: string;
+  price: number;
+}
+
 export interface CartItem {
   id: string;
+  restaurantId: string;   
   name: string;
   price: number;
   image: string;
   quantity: number;
-  addons: { name: string; price: number }[];
+  addons: CartAddon[];
 }
 
 interface CartState {

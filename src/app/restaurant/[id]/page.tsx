@@ -24,11 +24,12 @@ export default function RestaurantMenu() {
     dispatch(
       addToCart({
         id: item._id,
+        restaurantId: restaurant._id,   
         name: item.name,
         price: item.price,
         image: item.image,
         quantity: 1,
-        addons: [],
+        addons: [],                    
       })
     );
 

@@ -2,21 +2,24 @@
 
 import { useEffect, useState } from "react";
 
-export default function OrdersPage() {
+export default function OwnerOrdersPage() {
   const [orders, setOrders] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  async function loadOrders() {
-    const res = await fetch("/api/owner/orders");
-    const data = await res.json();
-    setOrders(data.orders || []);
-  }
+  const fetchOrders = () => {
+    fetch("/api/owner/orders")
+      .then((res) => res.json())
+      .then((data) => {
+        setOrders(data.orders || []);
+        setLoading(false);
+      });
+  };
 
   useEffect(() => {
-    loadOrders();
+    fetchOrders();
   }, []);
 
-  async function updateStatus(orderId: string, status: string) {
+  const updateStatus = async (orderId: string, status: string) => {
     const res = await fetch("/api/owner/orders/update-status", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -24,58 +27,79 @@ export default function OrdersPage() {
     });
 
     const data = await res.json();
-    if (data.success) loadOrders();
-  }
+    if (data.success) fetchOrders();
+  };
 
-  function nextStatus(current: string) {
-    if (current === "pending") return "preparing";
-    if (current === "preparing") return "out_for_delivery";
-    if (current === "out_for_delivery") return "delivered";
-    return null;
-  }
+  if (loading) return <p className="p-6">Loading...</p>;
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Orders</h1>
-
-      {orders.length === 0 && <p>No orders yet.</p>}
+    <div className="p-6 max-w-3xl mx-auto space-y-6">
+      <h1 className="text-2xl font-bold">Restaurant Orders</h1>
 
       {orders.map((order) => (
-        <div key={order._id} className="p-4 bg-white border rounded space-y-2">
-          <p className="font-semibold">Order ID: {order._id}</p>
-          <p>User: {order.userId}</p>
-          <p>Total: ₹{order.total}</p>
-          <p>Status: 
-            <span className="font-bold text-blue-600"> {order.status}</span>
-          </p>
+        <div
+          key={order._id}
+          className="p-4 bg-white border rounded shadow space-y-3"
+        >
+          <div className="flex justify-between">
+            <div>
+              <h2 className="font-semibold text-lg">
+                Order #{order._id.slice(-6)}
+              </h2>
+              <p className="text-gray-600">
+                Customer: {order.userId?.fullName || "User"}
+              </p>
+              <p className="text-gray-600">
+                Date: {new Date(order.createdAt).toLocaleString()}
+              </p>
+            </div>
 
-          <div className="pl-4 space-y-2">
+            <span className="px-3 py-1 rounded text-white capitalize bg-blue-600">
+              {order.status.replaceAll("_", " ")}
+            </span>
+          </div>
+
+          <div className="border-t pt-2 space-y-2">
             {order.items.map((item: any, i: number) => (
-              <div key={i} className="border-l pl-3">
+              <div key={i} className="flex justify-between">
                 <p>
-                  <b>{item.menuItemId?.name}</b> x {item.quantity} — ₹{item.price}
+                  {item.name} × {item.quantity}
                 </p>
-                {item.selectedAddons.length > 0 && (
-                  <ul className="ml-4 text-sm text-gray-600">
-                    {item.selectedAddons.map((ad: any, j: number) => (
-                      <li key={j}>
-                        + {ad.name} (₹{ad.price})
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <p>
+                  ₹
+                  {(item.price +
+                    item.selectedAddons.reduce(
+                      (a: number, b: any) => a + b.price,
+                      0
+                    )) *
+                    item.quantity}
+                </p>
               </div>
             ))}
           </div>
 
-          {nextStatus(order.status) && (
-            <button
-              onClick={() => updateStatus(order._id, nextStatus(order.status)!)}
-              className="bg-blue-600 text-white px-4 py-1 rounded"
-            >
-              Mark as {nextStatus(order.status)}
-            </button>
-          )}
+          <div className="flex justify-between border-t pt-2">
+            <p className="font-bold">Total: ₹{order.total}</p>
+          </div>
+
+          {/* STATUS UPDATE BUTTONS */}
+          <div className="flex gap-2 mt-3">
+            {["pending", "preparing", "out_for_delivery", "delivered"].map(
+              (status) => (
+                <button
+                  key={status}
+                  onClick={() => updateStatus(order._id, status)}
+                  className={`px-3 py-1 rounded text-white ${
+                    order.status === status
+                      ? "bg-green-600"
+                      : "bg-gray-400"
+                  }`}
+                >
+                  {status.replaceAll("_", " ")}
+                </button>
+              )
+            )}
+          </div>
         </div>
       ))}
     </div>
