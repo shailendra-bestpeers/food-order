@@ -2,16 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useDispatch } from "react-redux";
-import { addToCart, clearCart } from "@/redux/slices/cartSlice";
-import { useRouter } from "next/navigation";
 
 export default function UserOrders() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-
-  const dispatch = useDispatch();
-  const router = useRouter();
 
   useEffect(() => {
     fetch("/api/user/orders")
@@ -27,38 +21,10 @@ export default function UserOrders() {
   if (orders.length === 0)
     return (
       <div className="p-6">
-        <h1 className="text-2xl font-bold">My Orders</h1>
-        <p className="mt-2 text-gray-600">You have no orders yet.</p>
+        <h1 className="text-2xl font-bold mb-2">My Orders</h1>
+        <p className="text-gray-600">You have no orders yet.</p>
       </div>
     );
-
-  // ⭐ REORDER FUNCTION
-  const handleReorder = (order: any) => {
-    // STEP 1: CLEAR CART
-    dispatch(clearCart());
-
-    // STEP 2: ADD ALL ITEMS TO CART AGAIN
-    order.items.forEach((item: any) => {
-      dispatch(
-        addToCart({
-          id: item.menuItemId._id,
-          name: item.menuItemId.name,
-          price: item.price,
-          image: item.menuItemId.image || "",
-          quantity: item.quantity,
-
-          addons: item.selectedAddons.map((ad: any) => ({
-            addonId: ad.addonId || ad._id,
-            name: ad.name,
-            price: ad.price,
-          })),
-        })
-      );
-    });
-
-    // STEP 3: REDIRECT TO CART
-    router.push("/cart");
-  };
 
   return (
     <div className="p-6 space-y-6 max-w-3xl mx-auto">
@@ -69,6 +35,7 @@ export default function UserOrders() {
           key={order._id}
           className="p-4 bg-white border rounded shadow space-y-3"
         >
+          {/* Header */}
           <div className="flex justify-between">
             <div>
               <h2 className="font-semibold text-lg">
@@ -81,8 +48,10 @@ export default function UserOrders() {
                 Date: {new Date(order.createdAt).toLocaleString()}
               </p>
             </div>
+
+            {/* Status */}
             <span
-              className={`px-3 py-1 rounded text-white ${
+              className={`px-3 py-1 rounded text-white capitalize ${
                 order.status === "pending"
                   ? "bg-orange-500"
                   : order.status === "preparing"
@@ -96,15 +65,16 @@ export default function UserOrders() {
             </span>
           </div>
 
-          {/* ITEMS */}
+          {/* Items */}
           <div className="space-y-2 border-t pt-2">
             {order.items.map((item: any, i: number) => (
               <div key={i} className="flex justify-between">
                 <div>
                   <p className="font-medium">
-                    {item.menuItemId?.name} × {item.quantity}
+                    {item.name} × {item.quantity}
                   </p>
 
+                  {/* Addons */}
                   {item.selectedAddons.length > 0 && (
                     <ul className="ml-4 text-sm text-gray-600">
                       {item.selectedAddons.map((ad: any, j: number) => (
@@ -114,38 +84,29 @@ export default function UserOrders() {
                   )}
                 </div>
 
-                <p>
+                <p className="font-semibold">
                   ₹
-                  {item.price * item.quantity +
+                  {(item.price +
                     item.selectedAddons.reduce(
                       (a: number, b: any) => a + b.price,
                       0
-                    ) *
-                      item.quantity}
+                    )) *
+                    item.quantity}
                 </p>
               </div>
             ))}
           </div>
 
-          {/* TOTAL + VIEW DETAILS + REORDER */}
-          <div className="flex justify-between items-center pt-2 border-t">
-            <p className="font-bold">Total: ₹{order.total}</p>
+          {/* Total + View Button */}
+          <div className="flex justify-between border-t pt-2">
+            <p className="font-bold text-lg">Total: ₹{order.total}</p>
 
-            <div className="flex gap-4 items-center">
-              <Link
-                href={`/order-success/${order._id}`}
-                className="text-blue-600 underline"
-              >
-                View Details
-              </Link>
-
-              <button
-                onClick={() => handleReorder(order)}
-                className="text-green-600 underline font-medium"
-              >
-                Order Again
-              </button>
-            </div>
+            <Link
+              href={`/order-success/${order._id}`}
+              className="text-blue-600 underline font-medium"
+            >
+              View Details
+            </Link>
           </div>
         </div>
       ))}
