@@ -10,17 +10,24 @@ export interface IMenuItem extends Document {
   subcategoryId: mongoose.Types.ObjectId;
   addons: mongoose.Types.ObjectId[];
 }
+const MenuItemSchema = new mongoose.Schema({
+  name: String,
+  description: String,
+  price: Number,
+  image: String,
+  restaurantId: mongoose.Schema.Types.ObjectId,
 
-const MenuItemSchema = new Schema<IMenuItem>({
-  restaurantId: { type: Schema.Types.ObjectId, ref: "Restaurant", required: true },
-  name: { type: String, required: true },
-  description: { type: String },
-  price: { type: Number, required: true },
-  image: { type: String, required: true },
-  categoryId: { type: Schema.Types.ObjectId, ref: "Category", required: true },
-  subcategoryId: { type: Schema.Types.ObjectId, ref: "SubCategory", required: true },
-  addons: [{ type: Schema.Types.ObjectId, ref: "Addon" }],
-}, { timestamps: true });
+  type: {
+    type: String,
+    enum: ["veg", "nonveg"],
+    required: true,
+  },
+
+  categoryId: { type: mongoose.Schema.Types.ObjectId, ref: "Category" },
+  subcategoryId: { type: mongoose.Schema.Types.ObjectId, ref: "SubCategory" },
+  addons: [{ type: mongoose.Schema.Types.ObjectId, ref: "Addon" }],
+});
+
 
 export default mongoose.models.MenuItem ||
   mongoose.model<IMenuItem>("MenuItem", MenuItemSchema);

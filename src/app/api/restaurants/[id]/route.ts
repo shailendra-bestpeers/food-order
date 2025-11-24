@@ -15,9 +15,16 @@ export async function GET(req: Request, { params }: any) {
   if (!restaurant)
     return NextResponse.json({ error: "Restaurant Not Found" }, { status: 404 });
 
-  const categories = await Category.find();
-  const subcategories = await SubCategory.find();
+  // ⭐ Only fetch categories of this restaurant
+  const categories = await Category.find({ restaurantId: id });
+
+  // ⭐ Only fetch subcategories of this restaurant
+  const subcategories = await SubCategory.find({ restaurantId: id });
+
+  // ⭐ All addons for this restaurant
   const addons = await Addon.find({ restaurantId: id });
+
+  // ⭐ All menu items for this restaurant
   const items = await MenuItem.find({ restaurantId: id })
     .populate("categoryId")
     .populate("subcategoryId")
